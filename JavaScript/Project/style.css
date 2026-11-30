@@ -1,13 +1,15 @@
 * {
     margin: 0;
     padding: 0;
-
-    background-color: #FAF7F2;
     color: #16181D;
     font-family: "Poppins", sans-serif;
     font-weight: 400;
     font-style: normal;
     font-size: 14px;
+}
+
+body {
+    background-color: #FAF7F2;
 }
 
 header {
@@ -89,6 +91,7 @@ main {
     justify-content: space-between;
     margin: 0 auto;
     align-items: center;
+    margin-bottom: 20px;
 }
 
 #categories button {
@@ -109,4 +112,66 @@ main {
     font-weight: 600;
     padding: 8px 16px;
     border-radius: 30px;
+}
+
+#bookOfTheDay {
+    width: 80%;
+    margin: 0 auto;
+}
+
+
+.heading {
+    font-size: 24px;
+    font-weight: 600;
+    color: #16181D;
+    margin-bottom: 10px;
+}
+
+#bookOfTheDayCard {
+    background-color: #FFFFFF;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#bookOfTheDayCard div:first-child {
+    display: flex;
+    gap: 20px;
+}
+
+#bookOfTheDayCard div:first-child img {
+    width: 75px;
+}
+
+#bookOfTheDayCard div:first-child div {
+    align-self: center;
+}
+
+#bookOfTheDayCard div:first-child div h2 {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+#bookOfTheDayCard div:first-child div h3 {
+    font-size: 18px;
+    color: #919191;
+}
+
+#bookOfTheDayCard div:last-child button {
+    padding: 8px 16px;
+    border-radius: 30px;
+    border: 1px solid #E6DFD3;
+    background-color: #B45309;
+    color: #FFFFFF;display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+}
+
+#bookOfTheDayCard div:last-child button:hover {
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(0, 0, 0, 0.2);
 }
