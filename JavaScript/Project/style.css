@@ -76,3 +76,37 @@ header nav div button {
 header nav div button svg {
     background-color: #FFFFFF;
 }
+
+main {
+    width: 100%;
+    height: 100vh;
+}
+
+#filters {
+    width: 80%;
+    height: 80px;
+    display: flex;
+    justify-content: space-between;
+    margin: 0 auto;
+    align-items: center;
+}
+
+#categories button {
+    padding: 8px 16px;
+    border-radius: 30px;
+    cursor: pointer;
+    background-color: #FFFFFF;
+    border: 1px solid #E6DFD3;
+    font-weight: 600;
+}
+
+#categories button:first-child {
+    background-color: #B45309;
+    color: #FFFFFF;
+}
+
+#langSelector {
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 30px;
+}
