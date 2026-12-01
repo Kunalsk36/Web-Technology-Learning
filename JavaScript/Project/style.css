@@ -86,12 +86,12 @@ main {
 
 #filters {
     width: 80%;
-    height: 80px;
+    height: 60px;
     display: flex;
     justify-content: space-between;
     margin: 0 auto;
     align-items: center;
-    margin-bottom: 20px;
+    margin-top: 30px;
 }
 
 #categories button {
@@ -114,9 +114,10 @@ main {
     border-radius: 30px;
 }
 
-#bookOfTheDay {
+.bookSection {
     width: 80%;
-    margin: 0 auto;
+    margin: 30px auto;
+    position: relative;
 }
 
 
@@ -174,4 +175,63 @@ main {
 #bookOfTheDayCard div:last-child button:hover {
     cursor: pointer;
     box-shadow: 0 0 12px rgba(0, 0, 0, 0.2);
+}
+
+
+.bookCardsContainer {
+    display: flex;
+    gap: 20px;
+    
+}
+
+.bookCard {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    margin-right: 20px;
+}
+
+.bookCard img {
+    width: 120px;
+    height: 160px;
+    object-fit: cover;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.bookCard p {
+    font-size: 10px;
+    background-color: #FFFFFF;
+    color: #16181D;
+    padding: 4px 8px;
+    border-radius: 30px;
+    align-self: flex-start;
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-weight: 500;
+}
+
+.bookCard h1 {
+    font-size: 14px;
+    font-weight: 600;
+    /* textwrap: wrap; */
+    width: 120px;
+}
+
+.bookCard h2 {
+    font-size: 12px;
+    color: #4b4b4b;
+}
+
+#loadMoreBtn {
+    position: absolute;
+    right: 20px;
+    top: 2px;
+    padding: 8px 16px;
+    border-radius: 30px;
+    border: 1px solid #E6DFD3;
+    background-color: #FFFFFF;
+    color:#B45309;
+    font-weight: 500;
 }
