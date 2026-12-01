@@ -235,3 +235,38 @@ main {
     color:#B45309;
     font-weight: 500;
 }
+
+footer {
+    width: 100%;
+    height: 80px;
+    position: relative;
+    bottom: 0;
+    background-color: #FFFFFF;
+    color: #16181D;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+}
+
+footer a {
+    text-decoration: none;
+    color: #16181D;
+}
+
+footer div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+footer div:last-child {
+    gap: 20px;
+}
+
+footer img {
+    height: 35px;
+}
+
+footer div:first-child a {
+    font-weight: 500;
+}
