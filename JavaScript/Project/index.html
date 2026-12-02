@@ -21,7 +21,7 @@
             <input type="text" placeholder="Search title or author">
         </div>
         <div>
-            <button>
+            <button id="surpriseMeBtn" type="button">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="24px"><path d="M14,20V18h2.6l-3.18-3.18l1.43-1.43L18,16.55V14h2v6H14ZM5.4,20L4,18.6L16.6,6H14V4h6v6H18V7.4L5.4,20Zm3.78-9.43L4,5.4L5.4,4l5.18,5.17l-1.4,1.4Z"/></svg>
                 &nbsp;Surprise Me
             </button>
@@ -96,6 +96,27 @@
             <a href="">privacy & policies</a>
         </div>
     </footer>
+    <div id="bookModal" class="modalOverlay" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalBookTitle">
+        <div class="modalContent">
+            <button id="modalCloseBtn" class="modalCloseBtn" type="button" aria-label="Close modal">&times;</button>
+            <div class="modalBody">
+                <img id="modalBookCover" src="./assets/default-cover.png" alt="Book cover">
+                <div class="modalDetails">
+                    <div class="modalMeta">
+                        <span id="modalBookCategory" class="modalBadge">Category</span>
+                        <span id="modalBookYear" class="modalYear"></span>
+                    </div>
+                    <h2 id="modalBookTitle">Book Name</h2>
+                    <h3 id="modalBookAuthor">Author</h3>
+                    <p id="modalBookSubjects" class="modalSubjects"></p>
+                    <div class="modalActions">
+                        <button id="modalReadBtn" class="modalPrimaryBtn" type="button">Read Book</button>
+                        <button id="modalSurpriseAgainBtn" class="modalSecondaryBtn" type="button">Another Surprise</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <script src="script.js"></script>
   </body>
 </html>

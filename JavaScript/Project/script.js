@@ -21,6 +21,7 @@ const CARD_GAP = 20;
 const POPULAR_FETCH_LIMIT = 40;
 const POPULAR_MAX_VISIBLE_ROWS = 4;
 const SUBJECT_PAGE_LIMIT = 24;
+const SURPRISE_FETCH_LIMIT = 20;
 
 // Book of the Day DOM elements
 const botdCard = document.getElementById("bookOfTheDayCard");
@@ -35,6 +36,19 @@ const popularViewAllBtn = document.getElementById("popularViewAllBtn");
 const browseContainer = document.getElementById("browseBooksContainer");
 const browseViewMoreBtn = document.getElementById("browseViewMoreBtn");
 
+// Surprise Me & Book Detail Modal DOM elements
+const surpriseMeBtn = document.getElementById("surpriseMeBtn");
+const bookModal = document.getElementById("bookModal");
+const modalCloseBtn = document.getElementById("modalCloseBtn");
+const modalBookCover = document.getElementById("modalBookCover");
+const modalBookCategory = document.getElementById("modalBookCategory");
+const modalBookYear = document.getElementById("modalBookYear");
+const modalBookTitle = document.getElementById("modalBookTitle");
+const modalBookAuthor = document.getElementById("modalBookAuthor");
+const modalBookSubjects = document.getElementById("modalBookSubjects");
+const modalReadBtn = document.getElementById("modalReadBtn");
+const modalSurpriseAgainBtn = document.getElementById("modalSurpriseAgainBtn");
+
 let currentBotdUrl = null;
 let midnightTimerId = null;
 
@@ -48,6 +62,11 @@ let browseCursor = 0;
 let browseSeenKeys = new Set();
 let isBrowseLoading = false;
 
+let currentModalReadUrl = null;
+let isSurpriseLoading = false;
+let lastSurpriseKey = null;
+const seenSurpriseKeys = new Set();
+
 // ---------- Shared Helpers ----------
 
 function formatCategoryLabel(slug) {
@@ -60,7 +79,7 @@ function formatCategoryLabel(slug) {
 
 function buildCoverUrl(coverId, size = "M") {
   return coverId
-    ? `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg`
+    ? `https://covers.openlibrary.org/b/id/${coverId}-${size}.jpg?default=false`
     : DEFAULT_COVER;
 }
 
@@ -107,20 +126,43 @@ function setContainerStatus(container, message) {
   container.replaceChildren(msg);
 }
 
+function applyDefaultCover(imgElement) {
+  if (!imgElement || imgElement.dataset.fallbackApplied === "true") return;
+  imgElement.dataset.fallbackApplied = "true";
+  imgElement.src = DEFAULT_COVER;
+}
+
+function attachCoverFallback(imgElement) {
+  if (!imgElement || imgElement.dataset.fallbackBound === "true") return;
+  imgElement.dataset.fallbackBound = "true";
+
+  imgElement.addEventListener("error", () => {
+    applyDefaultCover(imgElement);
+  });
+
+  imgElement.addEventListener("load", () => {
+    if (imgElement.naturalWidth <= 1 || imgElement.naturalHeight <= 1) {
+      applyDefaultCover(imgElement);
+    }
+  });
+}
+
+function setCoverImage(imgElement, coverUrl, altText) {
+  if (!imgElement) return;
+  attachCoverFallback(imgElement);
+  imgElement.dataset.fallbackApplied = "";
+  imgElement.referrerPolicy = "no-referrer";
+  imgElement.alt = altText;
+  imgElement.src = coverUrl || DEFAULT_COVER;
+}
+
 function createBookCard(book) {
   const card = document.createElement("div");
   card.className = "bookCard";
   card.title = `${book.title} — ${book.author}`;
 
   const cover = document.createElement("img");
-  cover.src = book.coverUrl || DEFAULT_COVER;
-  cover.alt = `${book.title} cover`;
-  cover.loading = "lazy";
-  cover.addEventListener("error", () => {
-    if (!cover.src.endsWith("default-cover.png")) {
-      cover.src = DEFAULT_COVER;
-    }
-  });
+  setCoverImage(cover, book.coverUrl, `${book.title} cover`);
 
   const badge = document.createElement("p");
   badge.textContent = book.categoryLabel || "Book";
@@ -213,8 +255,7 @@ function renderBookOfTheDay(book) {
     return;
   }
 
-  botdCover.src = book.coverUrl || DEFAULT_COVER;
-  botdCover.alt = `${book.title} cover`;
+  setCoverImage(botdCover, book.coverUrl, `${book.title} cover`);
   botdTitle.textContent = book.title;
   botdAuthor.textContent = book.author;
   currentBotdUrl = book.readUrl || null;
@@ -256,7 +297,7 @@ function formatBookFromWork(work, categorySlug) {
   };
 }
 
-function formatBookFromSearchDoc(doc) {
+function formatBookFromSearchDoc(doc, coverSize = "M") {
   const author =
     doc.author_name?.filter(Boolean).join(", ") || "Unknown Author";
   const { iaId, readUrl } = buildReaderUrl(doc.ia, doc.key);
@@ -275,9 +316,11 @@ function formatBookFromSearchDoc(doc) {
     categoryLabel,
     title: doc.title || "Untitled",
     author,
-    coverUrl: buildCoverUrl(doc.cover_i, "M"),
+    coverUrl: buildCoverUrl(doc.cover_i, coverSize),
     readUrl,
     iaId,
+    firstPublishYear: doc.first_publish_year || null,
+    subjects: Array.isArray(doc.subject) ? doc.subject.slice(0, 4) : [],
   };
 }
 
@@ -402,7 +445,7 @@ async function initPopularBooks() {
     const selectedDocs =
       withCoversAndReader.length >= 16 ? withCoversAndReader : docs;
 
-    popularBooks = selectedDocs.map(formatBookFromSearchDoc);
+    popularBooks = selectedDocs.map((doc) => formatBookFromSearchDoc(doc, "M"));
     popularExpanded = false;
     popularViewAllBtn.disabled = false;
     renderPopularBooks();
@@ -569,15 +612,132 @@ async function handleBrowseViewMore() {
   }
 }
 
+// ---------- Surprise Me & Book Detail Modal ----------
+
+function setSurpriseButtonsDisabled(disabled) {
+  if (surpriseMeBtn) surpriseMeBtn.disabled = disabled;
+  if (modalSurpriseAgainBtn) modalSurpriseAgainBtn.disabled = disabled;
+}
+
+function setBookModalLoading() {
+  if (!bookModal) return;
+  bookModal.hidden = false;
+  bookModal.setAttribute("aria-hidden", "false");
+
+  if (modalBookCover) {
+    modalBookCover.src = DEFAULT_COVER;
+    modalBookCover.alt = "Loading book cover";
+  }
+  if (modalBookCategory) modalBookCategory.textContent = "Surprise Pick";
+  if (modalBookYear) modalBookYear.textContent = "";
+  if (modalBookTitle) modalBookTitle.textContent = "Finding a surprise book...";
+  if (modalBookAuthor) modalBookAuthor.textContent = "OpenShelf";
+  if (modalBookSubjects) modalBookSubjects.textContent = "";
+
+  currentModalReadUrl = null;
+  if (modalReadBtn) modalReadBtn.disabled = true;
+}
+
+function openBookModal(book) {
+  if (!bookModal) return;
+  bookModal.hidden = false;
+  bookModal.setAttribute("aria-hidden", "false");
+
+  if (modalBookCover) {
+    setCoverImage(modalBookCover, book.coverUrl, `${book.title} cover`);
+  }
+  if (modalBookCategory) {
+    modalBookCategory.textContent = book.categoryLabel || "Trending";
+  }
+  if (modalBookYear) {
+    modalBookYear.textContent = book.firstPublishYear
+      ? `First published ${book.firstPublishYear}`
+      : "";
+  }
+  if (modalBookTitle) modalBookTitle.textContent = book.title;
+  if (modalBookAuthor) modalBookAuthor.textContent = book.author;
+  if (modalBookSubjects) {
+    modalBookSubjects.textContent =
+      book.subjects?.length > 0 ? `Subjects: ${book.subjects.join(" · ")}` : "";
+  }
+
+  currentModalReadUrl = book.readUrl || null;
+  if (modalReadBtn) modalReadBtn.disabled = !currentModalReadUrl;
+}
+
+function closeBookModal() {
+  if (!bookModal) return;
+  bookModal.hidden = true;
+  bookModal.setAttribute("aria-hidden", "true");
+}
+
+function pickNextSurpriseDoc(docs) {
+  const withCoverAndReader = docs.filter(
+    (doc) => doc.cover_i && Array.isArray(doc.ia) && doc.ia.length > 0
+  );
+  const pool = withCoverAndReader.length > 0 ? withCoverAndReader : docs;
+  if (pool.length === 0) return null;
+
+  const getDocId = (doc) => doc.key || doc.title;
+  let candidate = pool.find((doc) => {
+    const id = getDocId(doc);
+    return id !== lastSurpriseKey && !seenSurpriseKeys.has(id);
+  });
+
+  if (!candidate) {
+    seenSurpriseKeys.clear();
+    const differentFromLast = pool.filter(
+      (doc) => getDocId(doc) !== lastSurpriseKey
+    );
+    const fallbackPool = differentFromLast.length > 0 ? differentFromLast : pool;
+    candidate = fallbackPool[Math.floor(Math.random() * fallbackPool.length)];
+  }
+
+  const chosenId = getDocId(candidate);
+  seenSurpriseKeys.add(chosenId);
+  lastSurpriseKey = chosenId;
+  return candidate;
+}
+
+async function handleSurpriseMe() {
+  if (isSurpriseLoading) return;
+
+  isSurpriseLoading = true;
+  setSurpriseButtonsDisabled(true);
+  setBookModalLoading();
+
+  const endpoint =
+    `https://openlibrary.org/search.json?q=ebook_access:public+AND+trending_score_hourly_sum:[5+TO+*]` +
+    `&sort=random&fields=key,title,author_name,cover_i,ia,first_publish_year,subject&limit=${SURPRISE_FETCH_LIMIT}`;
+
+  try {
+    const response = await fetch(endpoint, { cache: "no-store" });
+    if (!response.ok) {
+      throw new Error(`Surprise Me request failed (${response.status})`);
+    }
+
+    const data = await response.json();
+    const docs = Array.isArray(data.docs) ? data.docs : [];
+    const chosenDoc = pickNextSurpriseDoc(docs);
+    if (!chosenDoc) {
+      throw new Error("No surprise books returned");
+    }
+
+    openBookModal(formatBookFromSearchDoc(chosenDoc, "L"));
+  } catch (error) {
+    console.error("Failed to fetch a Surprise Me book:", error);
+    if (modalBookTitle) modalBookTitle.textContent = "Unable to load a book";
+    if (modalBookAuthor) modalBookAuthor.textContent = "Please try again";
+  } finally {
+    isSurpriseLoading = false;
+    setSurpriseButtonsDisabled(false);
+  }
+}
+
 // ---------- Event Listeners ----------
 
-if (botdCover) {
-  botdCover.addEventListener("error", () => {
-    if (!botdCover.src.endsWith("default-cover.png")) {
-      botdCover.src = DEFAULT_COVER;
-    }
-  });
-}
+attachCoverFallback(botdCover);
+attachCoverFallback(modalBookCover);
 
 if (botdReadBtn) {
   botdReadBtn.addEventListener("click", () => {
@@ -597,6 +757,40 @@ if (popularViewAllBtn) {
 if (browseViewMoreBtn) {
   browseViewMoreBtn.addEventListener("click", handleBrowseViewMore);
 }
+
+if (surpriseMeBtn) {
+  surpriseMeBtn.addEventListener("click", handleSurpriseMe);
+}
+
+if (modalSurpriseAgainBtn) {
+  modalSurpriseAgainBtn.addEventListener("click", handleSurpriseMe);
+}
+
+if (modalReadBtn) {
+  modalReadBtn.addEventListener("click", () => {
+    if (currentModalReadUrl) {
+      window.open(currentModalReadUrl, "_blank", "noopener,noreferrer");
+    }
+  });
+}
+
+if (modalCloseBtn) {
+  modalCloseBtn.addEventListener("click", closeBookModal);
+}
+
+if (bookModal) {
+  bookModal.addEventListener("click", (event) => {
+    if (event.target === bookModal) {
+      closeBookModal();
+    }
+  });
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && bookModal && !bookModal.hidden) {
+    closeBookModal();
+  }
+});
 
 let resizeTimerId = null;
 window.addEventListener("resize", () => {
