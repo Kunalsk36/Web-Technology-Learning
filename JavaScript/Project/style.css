@@ -33,6 +33,7 @@ header nav div {
 
 header nav div img {
     height: 35px;
+    border-radius: 10px;
 }
 
 header nav div a {
