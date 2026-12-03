@@ -4,6 +4,9 @@ const CATEGORIES = [
   "philosophy",
   "classics",
   "history",
+  "fantasy",
+  "mystery",
+  "biography",
 ];
 
 const CATEGORY_LABELS = {
@@ -12,6 +15,9 @@ const CATEGORY_LABELS = {
   philosophy: "Philosophy",
   classics: "Classics",
   history: "History",
+  fantasy: "Fantasy",
+  mystery: "Mystery",
+  biography: "Biography",
 };
 
 const DEFAULT_COVER = "./assets/default-cover.png";
@@ -22,6 +28,16 @@ const POPULAR_FETCH_LIMIT = 40;
 const POPULAR_MAX_VISIBLE_ROWS = 4;
 const SUBJECT_PAGE_LIMIT = 24;
 const SURPRISE_FETCH_LIMIT = 20;
+
+// Category Filter DOM elements
+const categoriesContainer = document.getElementById("categories");
+const categoryButtons = categoriesContainer
+  ? Array.from(categoriesContainer.querySelectorAll("button"))
+  : [];
+const categoryResultsSection = document.getElementById("categoryResultsSection");
+const categoryResultsHeading = document.getElementById("categoryResultsHeading");
+const categoryBooksContainer = document.getElementById("categoryBooksContainer");
+const categoryViewMoreBtn = document.getElementById("categoryViewMoreBtn");
 
 // Book of the Day DOM elements
 const botdCard = document.getElementById("bookOfTheDayCard");
@@ -66,6 +82,14 @@ let currentModalReadUrl = null;
 let isSurpriseLoading = false;
 let lastSurpriseKey = null;
 const seenSurpriseKeys = new Set();
+
+let activeCategorySlug = "all";
+let categoryState = null;
+let categoryBooks = [];
+let categoryVisibleCount = 0;
+let categorySeenKeys = new Set();
+let isCategoryLoading = false;
+let categoryRequestId = 0;
 
 // ---------- Shared Helpers ----------
 
@@ -481,13 +505,24 @@ async function fetchSubjectPage(state) {
   return works.map((work) => formatBookFromWork(work, state.slug));
 }
 
-function appendUniqueBrowseBooks(books) {
+function appendUniqueBooks(targetList, seenSet, books) {
   for (const book of books) {
     const dedupeKey = book.key || `${book.title}::${book.author}`;
-    if (browseSeenKeys.has(dedupeKey)) continue;
-    browseSeenKeys.add(dedupeKey);
-    browseBooks.push(book);
+    if (seenSet.has(dedupeKey)) continue;
+    seenSet.add(dedupeKey);
+    targetList.push(book);
   }
+}
+
+function updatePaginatedButton(button, isLoading, hasMore) {
+  if (!button) return;
+  if (isLoading) {
+    button.textContent = "Loading...";
+    button.disabled = true;
+    return;
+  }
+  button.textContent = hasMore ? "View More" : "No More Books";
+  button.disabled = !hasMore;
 }
 
 function interleaveLists(lists) {
@@ -519,24 +554,14 @@ async function ensureBrowseBooksAvailable(targetCount) {
     if (state.exhausted) continue;
 
     const batch = await fetchSubjectPage(state);
-    appendUniqueBrowseBooks(batch);
+    appendUniqueBooks(browseBooks, browseSeenKeys, batch);
   }
 }
 
 function updateBrowseButtonState() {
-  if (!browseViewMoreBtn) return;
-
-  if (isBrowseLoading) {
-    browseViewMoreBtn.textContent = "Loading...";
-    browseViewMoreBtn.disabled = true;
-    return;
-  }
-
   const moreAvailable =
     browseVisibleCount < browseBooks.length || hasMoreBrowsePages();
-
-  browseViewMoreBtn.textContent = moreAvailable ? "View More" : "No More Books";
-  browseViewMoreBtn.disabled = !moreAvailable;
+  updatePaginatedButton(browseViewMoreBtn, isBrowseLoading, moreAvailable);
 }
 
 function renderBrowseBooks() {
@@ -575,7 +600,7 @@ async function initBrowseAllBooks() {
     const initialBatches = await Promise.all(
       initialStates.map((state) => fetchSubjectPage(state))
     );
-    appendUniqueBrowseBooks(interleaveLists(initialBatches));
+    appendUniqueBooks(browseBooks, browseSeenKeys, interleaveLists(initialBatches));
 
     const perRow = getCardsPerRow(browseContainer);
     browseVisibleCount = Math.min(perRow * 2, browseBooks.length);
@@ -734,10 +759,171 @@ async function handleSurpriseMe() {
   }
 }
 
+// ---------- Category Filter Section ----------
+
+function setActiveCategoryButton(selectedButton) {
+  for (const button of categoryButtons) {
+    button.classList.toggle("active", button === selectedButton);
+  }
+}
+
+function updateCategoryButtonState() {
+  const moreAvailable =
+    categoryVisibleCount < categoryBooks.length ||
+    Boolean(categoryState && !categoryState.exhausted);
+  updatePaginatedButton(categoryViewMoreBtn, isCategoryLoading, moreAvailable);
+}
+
+function renderCategoryBooks() {
+  if (!categoryBooksContainer) return;
+
+  renderBookGrid(
+    categoryBooksContainer,
+    categoryBooks.slice(0, categoryVisibleCount),
+    "No books found in this category."
+  );
+  updateCategoryButtonState();
+}
+
+function clearCategoryResults() {
+  categoryRequestId += 1;
+  activeCategorySlug = "all";
+  categoryState = null;
+  categoryBooks = [];
+  categoryVisibleCount = 0;
+  categorySeenKeys = new Set();
+  isCategoryLoading = false;
+
+  if (categoryResultsSection) {
+    categoryResultsSection.hidden = true;
+  }
+  if (categoryBooksContainer) {
+    categoryBooksContainer.replaceChildren();
+  }
+}
+
+async function selectCategory(slug, clickedButton) {
+  setActiveCategoryButton(clickedButton);
+
+  if (!slug || slug === "all") {
+    clearCategoryResults();
+    return;
+  }
+
+  if (slug === activeCategorySlug && !categoryResultsSection?.hidden && categoryBooks.length > 0) {
+    return;
+  }
+
+  const requestId = ++categoryRequestId;
+  activeCategorySlug = slug;
+  categoryState = { slug, offset: 0, exhausted: false };
+  categoryBooks = [];
+  categoryVisibleCount = 0;
+  categorySeenKeys = new Set();
+  isCategoryLoading = true;
+
+  if (categoryResultsSection) {
+    categoryResultsSection.hidden = false;
+  }
+  if (categoryResultsHeading) {
+    categoryResultsHeading.textContent = `${formatCategoryLabel(slug)} Books`;
+  }
+  updateCategoryButtonState();
+  setContainerStatus(
+    categoryBooksContainer,
+    `Loading ${formatCategoryLabel(slug)} books...`
+  );
+
+  try {
+    const books = await fetchSubjectPage(categoryState);
+    if (requestId !== categoryRequestId) return;
+
+    appendUniqueBooks(categoryBooks, categorySeenKeys, books);
+    const perRow = getCardsPerRow(categoryBooksContainer);
+    categoryVisibleCount = Math.min(perRow * 2, categoryBooks.length);
+  } catch (error) {
+    if (requestId !== categoryRequestId) return;
+    console.error(`Failed to load category "${slug}":`, error);
+    setContainerStatus(
+      categoryBooksContainer,
+      `Unable to load ${formatCategoryLabel(slug)} books.`
+    );
+  } finally {
+    if (requestId === categoryRequestId) {
+      isCategoryLoading = false;
+      if (categoryBooks.length > 0) {
+        renderCategoryBooks();
+      } else {
+        updateCategoryButtonState();
+      }
+    }
+  }
+}
+
+async function handleCategoryViewMore() {
+  if (
+    isCategoryLoading ||
+    !categoryState ||
+    !categoryBooksContainer ||
+    activeCategorySlug === "all"
+  ) {
+    return;
+  }
+
+  const requestId = categoryRequestId;
+  const perRow = getCardsPerRow(categoryBooksContainer);
+  const targetCount = categoryVisibleCount + perRow * 2;
+
+  isCategoryLoading = true;
+  updateCategoryButtonState();
+
+  try {
+    while (
+      categoryBooks.length < targetCount &&
+      categoryState &&
+      !categoryState.exhausted
+    ) {
+      const batch = await fetchSubjectPage(categoryState);
+      if (requestId !== categoryRequestId) return;
+      appendUniqueBooks(categoryBooks, categorySeenKeys, batch);
+    }
+
+    if (requestId !== categoryRequestId) return;
+    categoryVisibleCount = Math.min(targetCount, categoryBooks.length);
+  } catch (error) {
+    if (requestId !== categoryRequestId) return;
+    console.error("Failed to load more category books:", error);
+  } finally {
+    if (requestId === categoryRequestId) {
+      isCategoryLoading = false;
+      renderCategoryBooks();
+    }
+  }
+}
+
+function adjustVisibleCountForResize(container, visibleCount, totalCount) {
+  const perRow = getCardsPerRow(container);
+  const currentRows = Math.max(2, Math.ceil(visibleCount / perRow));
+  return Math.min(currentRows * perRow, totalCount);
+}
+
 // ---------- Event Listeners ----------
 
 attachCoverFallback(botdCover);
 attachCoverFallback(modalBookCover);
+
+for (const button of categoryButtons) {
+  button.addEventListener("click", () => {
+    const slug =
+      button.dataset.category ||
+      button.textContent.trim().toLowerCase().replace(/\s+/g, "_");
+    selectCategory(slug, button);
+  });
+}
+
+if (categoryViewMoreBtn) {
+  categoryViewMoreBtn.addEventListener("click", handleCategoryViewMore);
+}
 
 if (botdReadBtn) {
   botdReadBtn.addEventListener("click", () => {
@@ -796,13 +982,27 @@ let resizeTimerId = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimerId);
   resizeTimerId = setTimeout(() => {
+    if (
+      activeCategorySlug !== "all" &&
+      categoryBooks.length > 0 &&
+      categoryBooksContainer
+    ) {
+      categoryVisibleCount = adjustVisibleCountForResize(
+        categoryBooksContainer,
+        categoryVisibleCount,
+        categoryBooks.length
+      );
+      renderCategoryBooks();
+    }
     if (popularBooks.length > 0) {
       renderPopularBooks();
     }
     if (browseBooks.length > 0 && browseContainer) {
-      const perRow = getCardsPerRow(browseContainer);
-      const currentRows = Math.max(2, Math.ceil(browseVisibleCount / perRow));
-      browseVisibleCount = Math.min(currentRows * perRow, browseBooks.length);
+      browseVisibleCount = adjustVisibleCountForResize(
+        browseContainer,
+        browseVisibleCount,
+        browseBooks.length
+      );
       renderBrowseBooks();
     }
   }, 150);

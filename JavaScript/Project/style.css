@@ -85,12 +85,18 @@ main {
 
 #filters {
     width: 80%;
-    height: 60px;
+    min-height: 60px;
     display: flex;
     justify-content: space-between;
     margin: 0 auto;
     align-items: center;
     margin-top: 30px;
+}
+
+#categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
 }
 
 #categories button {
@@ -102,8 +108,14 @@ main {
     font-weight: 600;
 }
 
-#categories button:first-child {
+#categories button:hover:not(.active) {
+    background-color: #FAF7F2;
+    border-color: #B45309;
+}
+
+#categories button.active {
     background-color: #B45309;
+    border-color: #B45309;
     color: #FFFFFF;
 }
 
@@ -117,6 +129,10 @@ main {
     width: 80%;
     margin: 30px auto;
     position: relative;
+}
+
+.bookSection[hidden] {
+    display: none;
 }
 
 
