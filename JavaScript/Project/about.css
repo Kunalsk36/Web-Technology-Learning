@@ -1,0 +1,133 @@
+.aboutSection {
+    width: 80%;
+    margin: 30px auto;
+}
+
+.aboutContainer{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.aboutContainer img{
+    width: 300px;
+    border-radius: 20px;
+}
+
+#aboutPill{
+    background-color: #FFDBCA;
+    color: #231005;
+    width: fit-content;
+    padding: 5px 16px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 20px;
+}
+
+#aboutTitle {
+    font-size: 34px;
+    font-weight: 700;
+    color: #16181D;
+    margin-bottom: 12px;
+}   
+
+#aboutPara {
+    font-size: 16px;
+    max-width: 650px;
+    color: #2b2d33;
+    line-height: 1.5;
+}
+
+.aboutCardContainer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 30px;
+}
+
+.card {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 20px;
+    border-radius: 20px;
+    background-color: #FFFFFF;
+    height: 150px;
+}
+
+.card div {
+    background-color: #FFDBCA;
+    padding: 6px;
+    border-radius: 10px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.card div svg {
+    fill: #000000;
+}
+
+.card h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #16181D;
+}
+
+.card p {
+    font-size: 14px;
+    color: #2b2d33;
+}
+
+.aboutEndContainer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 20px;
+    border-radius: 20px;
+    background-color: #FFFFFF;
+}
+
+.aboutEndContainer div h1 {
+    color: #16181D;
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.aboutEndContainer div p {
+    font-size: 14px;
+    color: #2b2d33;
+    width: 600px;
+}
+
+.aboutNavigationBtn {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    gap: 20px;
+}
+
+.aboutNavigationBtn button {
+    padding: 10px 20px;
+    border: 1px solid #E6DFD3;
+    border-radius: 30px;
+    cursor: pointer;
+    color: #16181D;
+    background-color: #FFFFFF;
+}
+
+.aboutNavigationBtn button:first-child {
+    padding: 8px 16px;
+    border-radius: 30px;
+    border: 1px solid #E6DFD3;
+    background-color: #B45309;
+    color: #FFFFFF;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About - OpenShelf</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="about.css">
+</head>
+<body>
+    <header id="top">
+      <nav>
+        <div>
+          <img src="./assets/logo.jpg" alt="">
+          <a href="#top">OpenShelf</a>
+        </div>
+        <div id="searchInput">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" height="20px" id="magnifier" fill="#6b645b"><!--!Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.--><path d="M480 272C480 317.9 465.1 360.3 440 394.7L566.6 521.4C579.1 533.9 579.1 554.2 566.6 566.7C554.1 579.2 533.8 579.2 521.3 566.7L394.7 440C360.3 465.1 317.9 480 272 480C157.1 480 64 386.9 64 272C64 157.1 157.1 64 272 64C386.9 64 480 157.1 480 272zM272 416C351.5 416 416 351.5 416 272C416 192.5 351.5 128 272 128C192.5 128 128 192.5 128 272C128 351.5 192.5 416 272 416z"/></svg>
+            <input id="searchField" type="text" placeholder="Search title or author" aria-label="Search books by title or author">
+        </div>
+        <div>
+            <button id="surpriseMeBtn" type="button">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="20px" width="24px"><path d="M14,20V18h2.6l-3.18-3.18l1.43-1.43L18,16.55V14h2v6H14ZM5.4,20L4,18.6L16.6,6H14V4h6v6H18V7.4L5.4,20Zm3.78-9.43L4,5.4L5.4,4l5.18,5.17l-1.4,1.4Z"/></svg>
+                &nbsp;Surprise Me
+            </button>
+        </div>
+      </nav>
+    </header>
+
+    <main>
+        <section class="bookSection" id="searchResultsSection" hidden>
+            <h1 class="heading" id="searchResultsHeading">Search Results</h1>
+            <div class="bookCardsContainer" id="searchBooksContainer">
+            </div>
+            <button class="loadMoreBtn" id="searchClearBtn" type="button">Clear Search</button>
+            <button class="searchViewMoreBtn" id="searchViewMoreBtn" type="button" hidden>View More</button>
+        </section>
+
+        <section class="aboutSection aboutContainer">
+            <div>
+                <div id="aboutPill">About OpenShelf</div>
+                <h1 id="aboutTitle">A pocket-sized library for<br> calm, distraction-free reading.</h1>
+                <p id="aboutPara">OpenShelf is a lightweight, zero-account web reader built to make classic public-domain literature effortless to browse and pleasant to read on any screen.</p>
+            </div>
+            <div>
+                <img src="./assets/about-cover.png" alt="">
+            </div>
+        </section>
+
+        <section class="aboutCardContainer aboutSection">
+            <div class="card">
+                <div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#e3e3e3"><path d="M8.1,21.21q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22q-2.07,0-3.9-0.79ZM11,19.95V18q-0.82,0-1.41-0.59T9,16V15L4.2,10.2q-0.08,0.45-0.14,0.9T4,12q0,3.03 1.99,5.3T11,19.95Zm6.9-2.55q1.02-1.13 1.56-2.51T20,12q0-2.45-1.36-4.48Q17.28,5.5 15,4.6V5q0,0.82-0.59,1.41T13,7H11V9q0,0.42-0.29,0.71T10,10H8v2h6q0.43,0 0.71,0.29T15,13v3h1q0.65,0 1.18,0.39T17.9,17.4Z"/></svg></div>
+                <h2>Free Public Domain</h2>
+                <p>Every title in the collection is free of copyright restrictions—spanning timeless fiction, early science fiction, philosophy, and world history.</p>
+            </div>
+            <div class="card">
+                <div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#e3e3e3"><path d="M10,14h4V12H10v2Zm0-3h8V9H10v2Zm0-3h8V6H10V8ZM8,18q-0.82,0-1.41-0.59T6,16V4Q6,3.17 6.59,2.59T8,2H20q0.83,0 1.41,0.59T22,4V16q0,0.82-0.59,1.41T20,18H8Zm0-2H20V4H8V16ZM4,22q-0.82,0-1.41-0.59T2,20V6H4V20H18v2H4ZM8,4V16V4Z"/></svg></div>
+                <h2>Open Library & Archive</h2>
+                <p>Bibliographic metadata, publication years, page counts, and digitized full-text editions are powered by Open Library and the Internet Archive.</p>
+            </div>
+            <div class="card">
+                <div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#e3e3e3"><path d="M10.55,18.2L15.73,12h-4l0.72-5.68L7.83,13H11.3l-0.75,5.2ZM8,22l1-7H4L13,2h2l-1,8h6L10,22H8Zm3.78-9.75Z"/></svg></div>
+                <h2>Zero Friction, Zero Tracking</h2>
+                <p>No sign-ups, no paywalls, and no analytics trackers. Open any book and start reading immediately in a warm, paper-inspired layout.</p>
+            </div>
+        </section>
+
+        <section class="aboutSection">
+            <div class="aboutEndContainer">
+                <div>
+                    <h1>Open-source & built for longevity</h1>
+                    <p>OpenShelf is crafted with semantic HTML, clean CSS tokens, and vanilla JavaScript. Have a book suggestion or spot a formatting issue in a digitized edition? We’d love to hear from you.</p>
+                </div>
+                <div class="aboutNavigationBtn"> 
+                    <button><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24px" width="24px" fill="#e3e3e3"><path d="M14,9.9V8.2q0.83-0.35 1.69-0.52T17.5,7.5q0.65,0 1.28,0.1T20,7.85v1.6q-0.6-0.22-1.21-0.34T17.5,9q-0.95,0-1.82,0.24Q14.8,9.48 14,9.9Zm0,5.5V13.7q0.83-0.35 1.69-0.53T17.5,13q0.65,0 1.28,0.1T20,13.35v1.6q-0.6-0.22-1.21-0.34T17.5,14.5q-0.95,0-1.82,0.22T14,15.4Zm0-2.75v-1.7q0.83-0.35 1.69-0.53t1.81-0.17q0.65,0 1.28,0.1T20,10.6v1.6q-0.6-0.22-1.21-0.34T17.5,11.75q-0.95,0-1.82,0.24Q14.8,12.23 14,12.65ZM6.5,16q1.18,0 2.29,0.26T11,17.05V7.2Q9.98,6.6 8.83,6.3T6.5,6Q5.6,6 4.71,6.18T3,6.7v9.9q0.88-0.3 1.74-0.45T6.5,16ZM13,17.05q1.1-0.53 2.21-0.79T17.5,16q0.9,0 1.76,0.15T21,16.6V6.7q-0.82-0.35-1.71-0.52T17.5,6q-1.18,0-2.32,0.3T13,7.2v9.85ZM12,20q-1.2-0.95-2.6-1.48T6.5,18q-1.05,0-2.06,0.27T2.5,19.05q-0.52,0.27-1.01-0.03Q1,18.73 1,18.15V6.1Q1,5.82 1.14,5.57Q1.28,5.32 1.55,5.2Q2.7,4.6 3.95,4.3T6.5,4Q7.95,4 9.34,4.38T12,5.5q1.28-0.75 2.66-1.13T17.5,4q1.3,0 2.55,0.3t2.4,0.9q0.27,0.13 0.41,0.38T23,6.1V18.15q0,0.58-0.49,0.88q-0.49,0.3-1.01,0.03q-0.92-0.5-1.94-0.78T17.5,18q-1.5,0-2.9,0.52T12,20ZM7,11.65Z"/></svg>Browse the Library</button>
+                    <button>Contact Us</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div>
+              <img src="./assets/logo.jpg" alt="">
+          <a href="#top">OpenShelf</a>
+        <p>·&nbsp;&nbsp;Free books powered by Open Library & Internet Archive</p>
+        
+        </div>
+
+        <div>
+            <a href="">about</a>
+            <a href="">contact</a>
+            <a href="">privacy & policies</a>
+        </div>
+    </footer>
+    <script src="script.js"></script>
+</body>
+</html>
