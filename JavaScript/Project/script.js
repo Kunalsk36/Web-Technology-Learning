@@ -28,6 +28,16 @@ const POPULAR_FETCH_LIMIT = 40;
 const POPULAR_MAX_VISIBLE_ROWS = 4;
 const SUBJECT_PAGE_LIMIT = 24;
 const SURPRISE_FETCH_LIMIT = 20;
+const SEARCH_PAGE_LIMIT = 30;
+
+// Search DOM elements
+const searchField = document.getElementById("searchField");
+const magnifierBtn = document.getElementById("magnifier");
+const searchResultsSection = document.getElementById("searchResultsSection");
+const searchResultsHeading = document.getElementById("searchResultsHeading");
+const searchBooksContainer = document.getElementById("searchBooksContainer");
+const searchClearBtn = document.getElementById("searchClearBtn");
+const searchViewMoreBtn = document.getElementById("searchViewMoreBtn");
 
 // Category Filter DOM elements
 const categoriesContainer = document.getElementById("categories");
@@ -90,6 +100,16 @@ let categoryVisibleCount = 0;
 let categorySeenKeys = new Set();
 let isCategoryLoading = false;
 let categoryRequestId = 0;
+
+let searchQuery = "";
+let searchBooks = [];
+let searchVisibleCount = 0;
+let searchSeenTitles = new Set();
+let searchPage = 1;
+let searchHasMorePages = false;
+let isSearchLoading = false;
+let searchRequestId = 0;
+let searchDebounceTimerId = null;
 
 // ---------- Shared Helpers ----------
 
@@ -907,10 +927,242 @@ function adjustVisibleCountForResize(container, visibleCount, totalCount) {
   return Math.min(currentRows * perRow, totalCount);
 }
 
+// ---------- Search Bar (Title or Author) ----------
+
+function updateSearchViewMoreButton() {
+  if (!searchViewMoreBtn) return;
+  const moreAvailable =
+    searchVisibleCount < searchBooks.length || searchHasMorePages;
+  searchViewMoreBtn.hidden = !moreAvailable && !isSearchLoading;
+  updatePaginatedButton(searchViewMoreBtn, isSearchLoading, moreAvailable);
+}
+
+function renderSearchEmptyState(query) {
+  if (!searchBooksContainer) return;
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "emptyState";
+
+  const heading = document.createElement("h3");
+  heading.textContent = `"${query}" is not available for free reading`;
+
+  const description = document.createElement("p");
+  description.textContent =
+    "OpenShelf only displays public-domain and openly licensed books that can be read immediately without borrowing or copyright restrictions.";
+
+  const resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.textContent = "Browse Available Books";
+  resetBtn.addEventListener("click", resetSearch);
+
+  wrapper.append(heading, description, resetBtn);
+  searchBooksContainer.replaceChildren(wrapper);
+}
+
+function renderSearchBooks() {
+  if (!searchBooksContainer) return;
+
+  if (searchBooks.length === 0) {
+    renderSearchEmptyState(searchQuery);
+    if (searchViewMoreBtn) searchViewMoreBtn.hidden = true;
+    return;
+  }
+
+  renderBookGrid(
+    searchBooksContainer,
+    searchBooks.slice(0, searchVisibleCount),
+    "No matching free books found."
+  );
+  updateSearchViewMoreButton();
+}
+
+function resetSearch() {
+  clearTimeout(searchDebounceTimerId);
+  searchRequestId += 1;
+  searchQuery = "";
+  searchBooks = [];
+  searchVisibleCount = 0;
+  searchSeenTitles = new Set();
+  searchPage = 1;
+  searchHasMorePages = false;
+  isSearchLoading = false;
+
+  if (searchField) {
+    searchField.value = "";
+  }
+  if (searchResultsSection) {
+    searchResultsSection.hidden = true;
+  }
+  if (searchBooksContainer) {
+    searchBooksContainer.replaceChildren();
+  }
+  if (searchViewMoreBtn) {
+    searchViewMoreBtn.hidden = true;
+  }
+}
+
+async function fetchSearchPage(query, page) {
+  const clauses = [`(${query})`, "ebook_access:public"];
+  const encodedQuery = encodeURIComponent(clauses.join(" AND "));
+  const url =
+    `https://openlibrary.org/search.json?q=${encodedQuery}` +
+    `&fields=key,title,author_name,cover_i,ia,ebook_access,first_publish_year,subject` +
+    `&limit=${SEARCH_PAGE_LIMIT}&page=${page}`;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Search request failed (${response.status})`);
+  }
+
+  const data = await response.json();
+  const docs = Array.isArray(data.docs) ? data.docs : [];
+
+  const filteredBooks = [];
+  for (const doc of docs) {
+    if (doc.ebook_access !== "public") continue;
+    if (!Array.isArray(doc.ia) || doc.ia.length === 0) continue;
+    if (!doc.title) continue;
+
+    const titleKey = doc.title.toLowerCase().trim();
+    if (searchSeenTitles.has(titleKey)) continue;
+    searchSeenTitles.add(titleKey);
+
+    filteredBooks.push(formatBookFromSearchDoc(doc, "M"));
+  }
+
+  const totalFetched = page * SEARCH_PAGE_LIMIT;
+  const numFound = typeof data.numFound === "number" ? data.numFound : 0;
+  searchHasMorePages = docs.length === SEARCH_PAGE_LIMIT && totalFetched < numFound;
+
+  return filteredBooks;
+}
+
+async function handleSearch(rawQuery) {
+  const query = rawQuery.trim();
+  if (!query) {
+    resetSearch();
+    return;
+  }
+
+  const requestId = ++searchRequestId;
+  searchQuery = query;
+  searchBooks = [];
+  searchVisibleCount = 0;
+  searchSeenTitles = new Set();
+  searchPage = 1;
+  searchHasMorePages = false;
+  isSearchLoading = true;
+
+  if (searchResultsSection) {
+    searchResultsSection.hidden = false;
+  }
+  if (searchResultsHeading) {
+    searchResultsHeading.textContent = `Search Results for "${query}"`;
+  }
+  if (searchViewMoreBtn) {
+    searchViewMoreBtn.hidden = true;
+  }
+  setContainerStatus(
+    searchBooksContainer,
+    "Searching free public-domain books..."
+  );
+
+  try {
+    const books = await fetchSearchPage(query, searchPage);
+    if (requestId !== searchRequestId) return;
+
+    searchBooks.push(...books);
+    const perRow = getCardsPerRow(searchBooksContainer);
+    searchVisibleCount = Math.min(perRow * 2, searchBooks.length);
+    renderSearchBooks();
+  } catch (error) {
+    if (requestId !== searchRequestId) return;
+    console.error("Search error:", error);
+    setContainerStatus(
+      searchBooksContainer,
+      "Unable to reach Open Library right now. Please try again."
+    );
+  } finally {
+    if (requestId === searchRequestId) {
+      isSearchLoading = false;
+      if (searchBooks.length > 0) {
+        updateSearchViewMoreButton();
+      }
+    }
+  }
+}
+
+async function handleSearchViewMore() {
+  if (isSearchLoading || !searchQuery || !searchBooksContainer) return;
+
+  const requestId = searchRequestId;
+  const perRow = getCardsPerRow(searchBooksContainer);
+  const targetCount = searchVisibleCount + perRow * 2;
+
+  isSearchLoading = true;
+  updateSearchViewMoreButton();
+
+  try {
+    while (searchBooks.length < targetCount && searchHasMorePages) {
+      searchPage += 1;
+      const batch = await fetchSearchPage(searchQuery, searchPage);
+      if (requestId !== searchRequestId) return;
+      searchBooks.push(...batch);
+    }
+
+    if (requestId !== searchRequestId) return;
+    searchVisibleCount = Math.min(targetCount, searchBooks.length);
+  } catch (error) {
+    if (requestId !== searchRequestId) return;
+    console.error("Failed to load more search results:", error);
+  } finally {
+    if (requestId === searchRequestId) {
+      isSearchLoading = false;
+      renderSearchBooks();
+    }
+  }
+}
+
 // ---------- Event Listeners ----------
 
 attachCoverFallback(botdCover);
 attachCoverFallback(modalBookCover);
+
+if (searchField) {
+  searchField.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      clearTimeout(searchDebounceTimerId);
+      handleSearch(searchField.value);
+    }
+  });
+
+  searchField.addEventListener("input", () => {
+    clearTimeout(searchDebounceTimerId);
+    const value = searchField.value.trim();
+    if (!value) {
+      resetSearch();
+      return;
+    }
+    searchDebounceTimerId = setTimeout(() => {
+      handleSearch(value);
+    }, 450);
+  });
+}
+
+if (magnifierBtn && searchField) {
+  magnifierBtn.addEventListener("click", () => {
+    clearTimeout(searchDebounceTimerId);
+    handleSearch(searchField.value);
+  });
+}
+
+if (searchClearBtn) {
+  searchClearBtn.addEventListener("click", resetSearch);
+}
+
+if (searchViewMoreBtn) {
+  searchViewMoreBtn.addEventListener("click", handleSearchViewMore);
+}
 
 for (const button of categoryButtons) {
   button.addEventListener("click", () => {
@@ -982,6 +1234,19 @@ let resizeTimerId = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimerId);
   resizeTimerId = setTimeout(() => {
+    if (
+      searchQuery &&
+      searchBooks.length > 0 &&
+      searchBooksContainer &&
+      !searchResultsSection?.hidden
+    ) {
+      searchVisibleCount = adjustVisibleCountForResize(
+        searchBooksContainer,
+        searchVisibleCount,
+        searchBooks.length
+      );
+      renderSearchBooks();
+    }
     if (
       activeCategorySlug !== "all" &&
       categoryBooks.length > 0 &&
