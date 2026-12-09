@@ -1,0 +1,6 @@
+React.js
+----------------------------------------
+
+1. Popular JS library
+2. Easy to write and learn
+3. creates SPA - single page application : faster
