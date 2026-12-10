@@ -57,3 +57,34 @@ console.log(date);
 const {mname : fname, actress : heroine} = movie2;
 console.log(fname);
 console.log(heroine);
+
+// Destructuring String
+let film = "Hulk"; 
+let [a, b, c] = film;
+console.log(a, b, c);
+
+// Storing default values
+let nums = [10, 20, 30];
+let [first, second, third, fourth = 40] = nums;
+
+console.log(first);
+console.log(fourth);
+
+// swapping values
+let x1 = 'kunal';
+let x2 = 'kavathekar';
+console.log(x1);
+console.log(x2);
+[x2, x1] = [x1, x2];
+console.log(x1);
+console.log(x2);
+
+// Rest operator
+// It is also known as Spread Operator
+// denoted by 3 dots (...)
+let boys = ["kunal", "nikhil", "salman", "rohit", "shashank"];
+console.log(boys);
+const [b1, b2, b3, ...restBoys] = boys;
+console.log(b1);
+console.log(b3);
+console.log(restBoys)
